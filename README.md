@@ -26,15 +26,16 @@ Claude(웹, 데스크톱 앱, 모바일 앱)에 설치해 쓰는 **학술 원고
 
 설치는 컴퓨터(웹 브라우저나 데스크톱 앱)에서 합니다.
 
-1. **스킬 파일 받기**: 아래 링크를 누르면 `manuscript-review.zip`이 바로
-   내려받아집니다.
-
-   **[manuscript-review.zip 내려받기](https://github.com/icedcoffeesunjoo/manuscript-review-skill/raw/main/manuscript-review.zip)**
+1. **스킬 파일 준비하기**: `manuscript-review.zip` 파일을 준비합니다.
+   - 메일이나 메신저로 받았으면 그 파일을 그대로 씁니다.
+   - GitHub 저장소에 초대받았으면 로그인한 뒤 파일 목록에서
+     `manuscript-review.zip`을 누르고, 열린 화면의 내려받기 버튼(⬇ 또는
+     "Download raw file")을 누릅니다.
 
    **압축은 풀지 않습니다.** zip 파일 그대로 씁니다.
-   주의: 이 페이지의 초록색 **Code → Download ZIP** 버튼으로 받은 파일
+   주의: GitHub의 초록색 **Code → Download ZIP** 버튼으로 받은 파일
    (`manuscript-review-skill-main.zip`)은 설치용이 아닙니다. 올리면 오류가
-   납니다. 반드시 위 링크로 받으세요.
+   납니다.
 2. **Claude에서 파일 만들기 기능 켜기**: [claude.ai](https://claude.ai)에
    로그인 → 왼쪽 아래 내 이름 → **설정(Settings)** → **기능(Capabilities)** →
    "코드 실행 및 파일 생성(Code execution and file creation)"을 켭니다.
@@ -84,7 +85,7 @@ Claude에게 "스킬 업로드 메뉴가 어디 있어?"라고 물어보세요.
 
 | 증상 | 해결 |
 |---|---|
-| zip을 올렸는데 오류가 난다 | ① 초록색 Code 버튼의 "Download ZIP"으로 받은 파일(`…-main.zip`)이면 설치용이 아닙니다. 설치 1단계의 링크로 다시 받으세요. ② 압축을 풀었다가 다시 묶었다면 구조가 달라졌을 수 있습니다. 받은 zip을 그대로 올리세요 |
+| zip을 올렸는데 오류가 난다 | ① 초록색 Code 버튼의 "Download ZIP"으로 받은 파일(`…-main.zip`)이면 설치용이 아닙니다. `manuscript-review.zip`을 다시 받으세요. ② 압축을 풀었다가 다시 묶었다면 구조가 달라졌을 수 있습니다. 받은 zip을 그대로 올리세요 |
 | 받았는데 zip은 없고 폴더만 있다 (Mac Safari) | Safari가 zip을 자동으로 풀어서 그렇습니다. 풀린 `manuscript-review` 폴더를 우클릭 → "압축"으로 다시 묶어 올리거나, Chrome으로 받으세요. Safari 설정 → 일반에서 "다운로드 후 '안전한' 파일 열기"를 끄면 다음부터는 풀리지 않습니다 |
 | 휴대전화에서 설치 메뉴를 못 찾겠다 | 설치는 컴퓨터에서 하세요. 설치한 뒤 같은 계정의 모바일 앱에서도 쓸 수 있는지는 확인되지 않았습니다 |
 | "대화가 너무 길다"거나 파일을 더 올릴 수 없다고 나온다 | 한 대화에 올릴 수 있는 분량에 한도가 있습니다. 새 대화에서 원고와 표만 올려 먼저 검토하고, 인용 논문 PDF는 꼭 확인할 몇 편씩 나눠 올리세요 |

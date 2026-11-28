@@ -9,7 +9,10 @@
   ⟦형광:…⟧        형광펜
   ⟦빨강+형광:…⟧   둘 다
   ⟦삽입:…⟧        변경 추적으로 삽입된 글(삭제된 글은 뽑지 않는다)
-  <<표>> … <<표 끝>>   표. 행마다 ' | '로 잇는다. 병합 셀은 여러 번 찍힌다.
+  <<표>> … <<표 끝>>   표. 행마다 ' | '로 잇는다. 가로로 병합된 칸은 첫 칸에만
+                  글을 적고 나머지는 〃로 적는다.
+  <<문서 구성>>    맨 끝에 그림 수, 본문에 쓰이지 않은 그림 파일, 머리글·바닥글,
+                  문서 속성(작성자) 유무를 적는다.
   <<각주>>, <<미주>>, <<메모>>   문서 끝에 붙인다.
   ⟦기호⟧          기호 삽입으로 넣은 글자(글꼴에 따라 무엇인지 알 수 없음)
 
@@ -139,6 +142,46 @@ def extra_parts(src):
     return lines
 
 
+def structure_note(src, doc):
+    """그림이 없는 것과 못 뽑은 것을 구분할 수 있게 문서 구성을 요약한다."""
+    import re as _re
+
+    with zipfile.ZipFile(src) as z:
+        names = z.namelist()
+        body = z.read("word/document.xml").decode("utf-8", "replace")
+        media = [n for n in names if n.startswith("word/media/")]
+        used = set(_re.findall(r'r:(?:embed|id|link)="(rId\d+)"', body))
+        rels = ""
+        if "word/_rels/document.xml.rels" in names:
+            rels = z.read("word/_rels/document.xml.rels").decode("utf-8", "replace")
+        placed = set()
+        for rid, target in _re.findall(
+            r'Id="(rId\d+)"[^>]*Target="(media/[^"]+)"', rels
+        ) + [(b, a) for a, b in _re.findall(
+            r'Target="(media/[^"]+)"[^>]*Id="(rId\d+)"', rels
+        )]:
+            if rid in used:
+                placed.add("word/" + target)
+        unused = [m for m in media if m not in placed]
+        hf_text = ""
+        for n in names:
+            if _re.match(r"word/(header|footer)\d*\.xml$", n):
+                xml = z.read(n).decode("utf-8", "replace")
+                hf_text += "".join(_re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+    drawings = len(_re.findall(r"<w:drawing[ >]|<w:pict[ >]", body))
+    cp = doc.core_properties
+    who = [x for x in (cp.author, cp.last_modified_by) if x]
+    parts = [
+        "본문에 놓인 그림·도형 %d개" % drawings,
+        "그림 파일 %d개" % len(media),
+    ]
+    if unused:
+        parts.append("본문에 쓰이지 않고 파일 안에 남은 그림 %d개" % len(unused))
+    parts.append("머리글·바닥글 글자 %s" % ("있음" if hf_text.strip() else "없음"))
+    parts.append("문서 속성의 작성자 정보 %s" % ("있음" if who else "없음"))
+    return "<<문서 구성>> " + ", ".join(parts)
+
+
 def main(src, dst):
     try:
         doc = docx.Document(src)
@@ -175,9 +218,14 @@ def main(src, dst):
         elif el.tag == W + "tbl":
             lines.append("<<표>>")
             for row in Table(el, doc).rows:
-                lines.append(" | ".join(cell_text(c._tc) for c in row.cells))
+                cells, prev = [], None
+                for c in row.cells:
+                    cells.append("〃" if c._tc is prev else cell_text(c._tc))
+                    prev = c._tc
+                lines.append(" | ".join(cells))
             lines.append("<<표 끝>>")
     lines.extend(extra_parts(src))
+    lines.append(structure_note(src, doc))
 
     try:
         with io.open(dst, "w", encoding="utf-8") as f:

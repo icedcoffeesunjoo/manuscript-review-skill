@@ -26,16 +26,16 @@ Claude(웹, 데스크톱 앱, 모바일 앱)에 설치해 쓰는 **학술 원고
 
 설치는 컴퓨터(웹 브라우저나 데스크톱 앱)에서 합니다.
 
-1. **스킬 파일 준비하기**: `manuscript-review.zip` 파일을 준비합니다.
-   - 메일이나 메신저로 받았으면 그 파일을 그대로 씁니다.
-   - GitHub 저장소에 초대받았으면 로그인한 뒤 파일 목록에서
-     `manuscript-review.zip`을 누르고, 열린 화면의 내려받기 버튼(⬇ 또는
-     "Download raw file")을 누릅니다.
+1. **스킬 파일 받기**: 아래 링크를 누르면 `manuscript-review.zip`이 바로
+   내려받아집니다. 메일이나 메신저로 이 파일을 받았으면 그 파일을 써도
+   됩니다.
+
+   **[manuscript-review.zip 내려받기](https://github.com/icedcoffeesunjoo/manuscript-review-skill/raw/main/manuscript-review.zip)**
 
    **압축은 풀지 않습니다.** zip 파일 그대로 씁니다.
-   주의: GitHub의 초록색 **Code → Download ZIP** 버튼으로 받은 파일
+   주의: 이 페이지의 초록색 **Code → Download ZIP** 버튼으로 받은 파일
    (`manuscript-review-skill-main.zip`)은 설치용이 아닙니다. 올리면 오류가
-   납니다.
+   납니다. 반드시 위 링크로 받으세요.
 2. **Claude에서 파일 만들기 기능 켜기**: [claude.ai](https://claude.ai)에
    로그인 → 왼쪽 아래 내 이름 → **설정(Settings)** → **기능(Capabilities)** →
    "코드 실행 및 파일 생성(Code execution and file creation)"을 켭니다.

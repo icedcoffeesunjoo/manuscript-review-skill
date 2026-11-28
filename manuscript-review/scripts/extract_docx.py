@@ -11,12 +11,16 @@
   ⟦삽입:…⟧        변경 추적으로 삽입된 글(삭제된 글은 뽑지 않는다)
   <<표>> … <<표 끝>>   표. 행마다 ' | '로 잇는다. 병합 셀은 여러 번 찍힌다.
   <<각주>>, <<미주>>, <<메모>>   문서 끝에 붙인다.
+  ⟦기호⟧          기호 삽입으로 넣은 글자(글꼴에 따라 무엇인지 알 수 없음)
 
 서식이 같은 이웃 글자만 하나로 합친다. 서식이 다른 글자를 합치면 형광 메모가
 빨간 본문처럼 보여 리뷰어가 잘못 지적한다.
 
-뽑지 않는 것: 머리글·바닥글, 글상자, 그림 속 글자, 빨강 말고 다른 색 글씨,
-음영으로 칠한 강조.
+글상자의 글은 그 글상자가 걸린 문단 자리에 이어 붙는다. Word 수식의 글자는
+그대로 이어 붙는다(위첨자·분수 모양은 사라진다).
+
+뽑지 않는 것: 머리글·바닥글, 그림 속 글자, 빨강 말고 다른 색 글씨, 음영으로
+칠한 강조.
 """
 import io
 import re
@@ -30,6 +34,8 @@ except ImportError:
     sys.exit("python-docx가 없습니다. 먼저 설치하세요: pip install python-docx")
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 RED = {"FF0000", "C00000", "EE0000", "E60000", "FF0101", "D00000"}
 
 
@@ -64,7 +70,17 @@ def run_text(r):
             out.append(" ")
         elif ch.tag == W + "noBreakHyphen":
             out.append("-")
+        elif ch.tag == W + "sym":
+            out.append("⟦기호⟧")
     return "".join(out)
+
+
+def skip_run(r):
+    """삭제된 글, 옮겨 간 원래 자리, 글상자의 대체 표현(중복)은 건너뛴다."""
+    for a in r.iterancestors():
+        if a.tag in (W + "del", W + "moveFrom", MC + "Fallback"):
+            return True
+    return False
 
 
 def para_text(p):
@@ -75,10 +91,13 @@ def para_text(p):
         if buf:
             out.append("⟦%s:%s⟧" % (cur, buf) if cur else buf)
 
-    for r in p.iter(W + "r"):
-        if any(a.tag in (W + "del", W + "moveFrom") for a in r.iterancestors()):
+    for r in p.iter(W + "r", M + "r"):
+        if skip_run(r):
             continue
-        text = run_text(r)
+        if r.tag == M + "r":
+            text = "".join(t.text or "" for t in r.iter(M + "t"))
+        else:
+            text = run_text(r)
         if not text:
             continue
         mark = run_mark(r) if text.strip() else cur
@@ -130,8 +149,20 @@ def main(src, dst):
             % (src, type(err).__name__)
         )
 
+    def blocks(parent):
+        """본문 블록을 순서대로. 콘텐츠 컨트롤(w:sdt) 안도 들어간다.
+        Word의 참고문헌·목차, 문헌 관리 프로그램의 목록이 이 안에 있다."""
+        for child in parent.iterchildren():
+            if child.tag in (W + "p", W + "tbl"):
+                yield child
+            elif child.tag == W + "sdt":
+                content = child.find(W + "sdtContent")
+                if content is not None:
+                    for inner in blocks(content):
+                        yield inner
+
     lines = []
-    for el in doc.element.body.iterchildren():
+    for el in blocks(doc.element.body):
         if el.tag == W + "p":
             text = para_text(el)
             if text.strip():

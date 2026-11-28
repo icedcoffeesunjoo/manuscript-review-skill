@@ -18,7 +18,7 @@
 | 체계적 문헌고찰과 메타분석 | PRISMA 2020 (검색 보고는 PRISMA-S) |
 | 스코핑 리뷰 | PRISMA-ScR |
 | 질적 연구 | COREQ(면담·초점집단) 또는 SRQR |
-| 혼합 연구 | GRAMMS (또는 MMAT 기준) |
+| 혼합 연구 | GRAMMS |
 | 측정도구 개발·타당화 | COSMIN 보고 지침 |
 | 진단 정확도 | STARD |
 | 예측 모형 개발·검증 | TRIPOD (AI 모형은 TRIPOD+AI) |

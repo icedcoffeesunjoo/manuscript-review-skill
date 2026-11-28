@@ -1,0 +1,164 @@
+# -*- coding: utf-8 -*-
+"""원고 docx를 리뷰어가 읽을 텍스트로 뽑는다(읽기 전용).
+
+사용: python extract_docx.py <원고.docx> <출력.txt>
+필요: python-docx  (pip install python-docx)
+
+남기는 표시
+  ⟦빨강:…⟧        빨간 글씨
+  ⟦형광:…⟧        형광펜
+  ⟦빨강+형광:…⟧   둘 다
+  ⟦삽입:…⟧        변경 추적으로 삽입된 글(삭제된 글은 뽑지 않는다)
+  <<표>> … <<표 끝>>   표. 행마다 ' | '로 잇는다. 병합 셀은 여러 번 찍힌다.
+  <<각주>>, <<미주>>, <<메모>>   문서 끝에 붙인다.
+
+서식이 같은 이웃 글자만 하나로 합친다. 서식이 다른 글자를 합치면 형광 메모가
+빨간 본문처럼 보여 리뷰어가 잘못 지적한다.
+
+뽑지 않는 것: 머리글·바닥글, 글상자, 그림 속 글자, 빨강 말고 다른 색 글씨,
+음영으로 칠한 강조.
+"""
+import io
+import re
+import sys
+import zipfile
+
+try:
+    import docx
+    from docx.table import Table
+except ImportError:
+    sys.exit("python-docx가 없습니다. 먼저 설치하세요: pip install python-docx")
+
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+RED = {"FF0000", "C00000", "EE0000", "E60000", "FF0101", "D00000"}
+
+
+def run_mark(r):
+    """w:r 요소의 표시 종류를 '+'로 이어 돌려준다."""
+    marks = []
+    for anc in r.iterancestors():
+        if anc.tag == W + "ins":
+            marks.append("삽입")
+            break
+        if anc.tag == W + "p":
+            break
+    rpr = r.find(W + "rPr")
+    if rpr is not None:
+        color = rpr.find(W + "color")
+        if color is not None and (color.get(W + "val") or "").upper() in RED:
+            marks.append("빨강")
+        hl = rpr.find(W + "highlight")
+        if hl is not None and hl.get(W + "val") not in (None, "none"):
+            marks.append("형광")
+    return "+".join(marks)
+
+
+def run_text(r):
+    out = []
+    for ch in r:
+        if ch.tag == W + "t":
+            out.append(ch.text or "")
+        elif ch.tag == W + "tab":
+            out.append("\t")
+        elif ch.tag in (W + "br", W + "cr"):
+            out.append(" ")
+        elif ch.tag == W + "noBreakHyphen":
+            out.append("-")
+    return "".join(out)
+
+
+def para_text(p):
+    """문단(w:p)의 글자를 표시와 함께 돌려준다. 삭제된 글(w:del)은 뺀다."""
+    out, cur, buf = [], None, ""
+
+    def flush():
+        if buf:
+            out.append("⟦%s:%s⟧" % (cur, buf) if cur else buf)
+
+    for r in p.iter(W + "r"):
+        if any(a.tag in (W + "del", W + "moveFrom") for a in r.iterancestors()):
+            continue
+        text = run_text(r)
+        if not text:
+            continue
+        mark = run_mark(r) if text.strip() else cur
+        if mark != cur:
+            flush()
+            cur, buf = mark, ""
+        buf += text
+    flush()
+    return "".join(out)
+
+
+def cell_text(tc):
+    parts = [para_text(p) for p in tc.iter(W + "p")]
+    return " / ".join(t for t in parts if t.strip())
+
+
+def extra_parts(src):
+    """각주, 미주, 메모는 본문 밖 XML에 있다."""
+    from lxml import etree
+
+    lines = []
+    with zipfile.ZipFile(src) as z:
+        for name, unit, label in (
+            ("word/footnotes.xml", "footnote", "각주"),
+            ("word/endnotes.xml", "endnote", "미주"),
+            ("word/comments.xml", "comment", "메모"),
+        ):
+            if name not in z.namelist():
+                continue
+            root = etree.fromstring(z.read(name))
+            for node in root.iter(W + unit):
+                if node.get(W + "type") in ("separator", "continuationSeparator"):
+                    continue
+                text = " ".join(
+                    t for t in (para_text(p) for p in node.iter(W + "p")) if t.strip()
+                )
+                if text.strip():
+                    lines.append("<<%s>> %s" % (label, text.strip()))
+    return lines
+
+
+def main(src, dst):
+    try:
+        doc = docx.Document(src)
+    except Exception as err:  # 없는 파일, .doc, 깨진 파일
+        sys.exit(
+            "파일을 열 수 없습니다: %s\n.docx 파일인지 확인하세요. "
+            ".doc나 .hwp는 Word나 한글에서 .docx로 저장한 뒤 쓰세요.\n(%s)"
+            % (src, type(err).__name__)
+        )
+
+    lines = []
+    for el in doc.element.body.iterchildren():
+        if el.tag == W + "p":
+            text = para_text(el)
+            if text.strip():
+                ppr = el.find(W + "pPr")
+                style = ""
+                if ppr is not None and ppr.find(W + "pStyle") is not None:
+                    style = ppr.find(W + "pStyle").get(W + "val") or ""
+                head = re.match(r"(?i)(heading|title|제목)", style) is not None
+                lines.append(("[%s] " % style if head else "") + text)
+        elif el.tag == W + "tbl":
+            lines.append("<<표>>")
+            for row in Table(el, doc).rows:
+                lines.append(" | ".join(cell_text(c._tc) for c in row.cells))
+            lines.append("<<표 끝>>")
+    lines.extend(extra_parts(src))
+
+    try:
+        with io.open(dst, "w", encoding="utf-8") as f:
+            f.write("\n\n".join(lines))
+    except OSError as err:
+        sys.exit("출력 파일을 쓸 수 없습니다: %s (%s)" % (dst, err))
+
+    marks = sum(line.count("⟦") for line in lines)
+    print("blocks=%d chars=%d marks=%d" % (len(lines), sum(map(len, lines)), marks))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit("사용: python extract_docx.py <원고.docx> <출력.txt>")
+    main(sys.argv[1], sys.argv[2])

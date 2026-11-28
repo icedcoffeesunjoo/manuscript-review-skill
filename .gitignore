@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+~$*
+# 시험하다가 원고가 올라가지 않게
+*.docx
+*.pdf
+*.hwp
+*.hwpx
